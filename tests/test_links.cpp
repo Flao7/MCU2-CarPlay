@@ -413,7 +413,7 @@ void test_wireless_session() {
         // The user's settings, not the defaults.
         const auto info = bplist_decode(phone.request("GET", "/info", {}));
         const PlistValue& disp = info->get("displays")->array_val[0];
-        CHECK(disp.get("widthPhysical")->as_int() == 750 && disp.get("maxFPS")->as_int() == 30 && !info->get("hevcInfo"));
+        CHECK(disp.get("widthPhysical")->as_int() == 900 && disp.get("maxFPS")->as_int() == 30 && !info->get("hevcInfo"));
         CHECK(info->get("bluetoothIDs")->array_val[0].as_string() == "02:00:00:00:00:BB");
         phone.verify("PHONE", phone_key);
         phone.setup_session();

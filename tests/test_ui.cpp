@@ -181,7 +181,7 @@ void test_display_layout_and_info() {
     CHECK(view_area_for_window(1920, 1040) == kViewAreaMaximized);
     CHECK(content_height(1920, 1200) == 1100 && content_height(1180, 1040) == 1040);
     CHECK(view_area_for_window(1180, 980) == kViewAreaCardTopbar);
-    const int widths[] = {280, 330, 420, 570, 750}, heights[] = {161, 190, 242, 328, 431};
+    const int widths[] = {280, 330, 420, 570, 900}, heights[] = {161, 190, 242, 328, 518};
     for (int l = 1; l <= kDisplaySizeLevels; ++l) {
         CHECK(display_size_mm(l).w == widths[l - 1] && display_size_mm(l).h == heights[l - 1]);
     }
@@ -232,7 +232,7 @@ void test_display_layout_and_info() {
     srv.configure_display(display_size_mm(5), 30, true, DockPosition::Driver);
     info = srv.build_info_plist();
     disp = &info.get("displays")->array_val[0];
-    CHECK(disp->get("widthPhysical")->as_int() == 750 && disp->get("maxFPS")->as_int() == 30);
+    CHECK(disp->get("widthPhysical")->as_int() == 900 && disp->get("maxFPS")->as_int() == 30);
     CHECK(info.get("hevcInfo"));
     for (const PlistValue& a : disp->get("viewAreas")->array_val) CHECK(a.get("viewAreaStatusBarEdge")->as_int() == 2);
     srv.configure_display(display_size_mm(5), 30, true, DockPosition::Bottom);

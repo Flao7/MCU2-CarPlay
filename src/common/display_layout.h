@@ -5,13 +5,12 @@
 
 namespace carplay {
 
-// The canvas is what the phone is told to encode and lay out in; the screen only shows the view
-// areas below, which stay at the screen's own size. A bigger canvas therefore makes the phone draw
-// the same interface at a finer density - more icons per row, smaller text - while the picture still
-// fills the view area edge to edge, with no black bars. The video crop and the touch mapping both
-// work in canvas pixels, so they follow automatically.
-constexpr int kCanvasWidth = 2560;
-constexpr int kCanvasHeight = 1472; // multiple of 16 for H.264/HEVC; keeps the screen's 1920x1104 ratio
+// The canvas is what the phone encodes; the view areas below are where it draws inside it. How big
+// the interface looks on the screen is decided by the declared physical width (kDisplaySizes), not
+// by the canvas: the phone derives its icon/text scale from millimetres, so enlarging the canvas
+// only enlarges those pixels one for one. Keep the canvas at the screen size.
+constexpr int kCanvasWidth = 1920;
+constexpr int kCanvasHeight = 1104; // multiple of 16 for H.264/HEVC; the lowest 4 lines are not shown
 
 constexpr int kScreenWidth = 1920; // the touch screen's own width, not the canvas'
 constexpr int kBottomBarY = 1100; // Tesla's bottom bar lies on top of a full screen window; the status bar is hidden then
@@ -64,8 +63,10 @@ struct PhysicalSizeMm {
 
 // What the phone takes for a 1920 px wide picture (measured in cars). The limit applies to the whole
 // canvas, not to the card: at 976 mm the controls came out larger than on the largest level.
+// Raised above 800 so the top level can declare a denser picture; 976 mm is where the phone turns
+// back, so stay below it.
 constexpr int kMinCanvasMm = 200;
-constexpr int kMaxCanvasMm = 800;
+constexpr int kMaxCanvasMm = 1000;
 
 // Heights keep the canvas' aspect ratio.
 constexpr PhysicalSizeMm canvas_mm(int width) {
@@ -75,7 +76,7 @@ constexpr PhysicalSizeMm canvas_mm(int width) {
 constexpr int kDisplaySizeLevels = 5;
 constexpr int kDefaultDisplaySize = 3;
 constexpr PhysicalSizeMm kDisplaySizes[kDisplaySizeLevels] = {
-    canvas_mm(280), canvas_mm(330), canvas_mm(420), canvas_mm(570), canvas_mm(750),
+    canvas_mm(280), canvas_mm(330), canvas_mm(420), canvas_mm(570), canvas_mm(900),
 };
 
 constexpr bool display_sizes_valid() {
