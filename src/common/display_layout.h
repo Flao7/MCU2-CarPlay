@@ -55,7 +55,7 @@ constexpr int content_height(int w, int h) {
 // 100 = fill the window, as before. 60 is about the practical floor before it gets unusable.
 // The scale has to go through glViewport / the UI target rect: both shaders derive their texture
 // coordinates from the vertex positions, so a smaller quad would crop the picture, not shrink it.
-constexpr int kRenderScaleInPercent = 85;
+constexpr int kRenderScaleInPercent = 75;
 constexpr float kRenderScale = kRenderScaleInPercent / 100.0f;
 
 // Physical size declared for the whole canvas. The iPhone picks its icon/text scale from it:
