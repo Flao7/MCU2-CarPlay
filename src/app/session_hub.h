@@ -39,6 +39,8 @@ public:
     void send_mic_packet(const Ip6Endpoint& dst, Bytes packet);
     // To every server: one without a session keeps it for the next.
     void send_view_area(int index);
+    // To the phone in use: follow the car's day/night appearance.
+    void send_night_mode(bool night);
 
 private:
     bool admit_locked(LinkKind link);  // something starts: may it, and does it take over?
