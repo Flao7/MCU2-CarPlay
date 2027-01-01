@@ -342,9 +342,15 @@ int main(int argc, char** argv) {
 
     AirPlayServerConfig ap_cfg;
     ap_cfg.microphone = use_mic;
-    // The window the app opens with decides the layout the phone starts in: declaring the card to a
-    // window that is already full screen leaves the picture in the card's corner of the canvas.
-    ap_cfg.initial_view_area = settings.fullscreen ? kViewAreaMaximized : kViewAreaCard;
+    // The window decides the layout the phone starts in. A full screen window gets the whole canvas
+    // as its only view area: the phone has nothing else to pick, so the picture fills the screen
+    // instead of settling in the card's corner. A card window keeps all three.
+    if (settings.fullscreen) {
+        ap_cfg.view_areas = {AirPlayViewArea{kCanvasWidth, kCanvasHeight, 0, 0}};
+        ap_cfg.initial_view_area = 0;
+    } else {
+        ap_cfg.initial_view_area = kViewAreaCard;
+    }
     if (!headless) {
         ap_cfg.oem_icon_label = "投屏设置";
         ap_cfg.oem_icon_png.assign(kOemIconPng, kOemIconPng + sizeof(kOemIconPng));
