@@ -17,6 +17,7 @@
 #include "input/touch_router.h"
 #include "net/lwip_stack.h"
 #include "oem_icon.h" // generated from assets/icon_settings.png
+#include "tesla/day_mode.h"
 #include "tesla/factory_bluetooth.h"
 #include "tesla/media_panel.h"
 #include "tesla/car_location.h"
@@ -32,6 +33,7 @@
 #include <cstring>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <sys/resource.h>
 #include <sys/stat.h>
@@ -673,6 +675,8 @@ int main(int argc, char** argv) {
     // Watches over calls: is there a microphone signal, and does the car's own hands-free have the call?
     bool mic_warned = false, factory_call = false;
     uint64_t next_mic_log = 0, next_call_check = 0, last_mic_ms = 0;
+    std::optional<bool> night_cached; // last sent car appearance; empty = not applied yet
+    uint64_t next_night_check = 0;
     const auto db = [](double v) { return v > 0 ? 20.0 * std::log10(v / 32768.0) : -120.0; };
     while (!g_stop.load()) {
         ::usleep(100000);
@@ -708,6 +712,18 @@ int main(int argc, char** argv) {
                 factory_call = call;
                 LOGW(kTag, "the car's own Bluetooth %s a call during CarPlay", call ? "HAS TAKEN" : "no longer has");
                 if (call && ui) ui->show_alert("电话正在使用车机蓝牙，不是 CarPlay。请在手机通话界面点“音频”，选择 CarPlay");
+            }
+        }
+        if (now >= next_night_check) {
+            next_night_check = now + 2000;
+            if (session_link.load() == LinkKind::None) {
+                night_cached.reset(); // re-apply the current appearance when the next session comes up
+            } else if (const auto night = read_car_night_mode()) {
+                if (!night_cached || *night_cached != *night) {
+                    hub.send_night_mode(*night);
+                    night_cached = night;
+                    LOGI(kTag, "CarPlay appearance -> %s", *night ? "night (dark)" : "day (light)");
+                }
             }
         }
     }
