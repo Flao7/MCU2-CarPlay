@@ -89,7 +89,7 @@ void UiCompositor::release(Texture& t) {
     t = Texture{};
 }
 
-bool UiCompositor::draw(int win_w, int win_h, bool has_video, uint64_t now_ms) {
+bool UiCompositor::draw(int win_w, int win_h, bool has_video, uint64_t now_ms, float scale) {
     if (!tex_prog_ || !dot_prog_ || win_w <= 0 || win_h <= 0) return false;
     const AppUi::Frame f = ui_.prepare(win_w, win_h, has_video, now_ms);
     if (!f.page) release(page_);
@@ -103,7 +103,11 @@ bool UiCompositor::draw(int win_w, int win_h, bool has_video, uint64_t now_ms) {
     glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 0, kQuad);
     glActiveTexture(GL_TEXTURE0);
 
-    const auto set_rect = [&](int loc, const RectF& r) {
+    // Everything below is laid out in window pixels; `scale` moves it into the centred content box.
+    const float ccx = ww / 2, ccy = wh / 2;
+    const auto set_rect = [&](int loc, const RectF& r0) {
+        const RectF r{ccx + (r0.x - ccx) * scale, ccy + (r0.y - ccy) * scale,
+                      r0.w * scale, r0.h * scale};
         glUniform4f(loc, r.x / ww * 2 - 1, 1 - r.bottom() / wh * 2, r.right() / ww * 2 - 1, 1 - r.y / wh * 2);
     };
     const auto textured = [&](const Texture& t, const RectF& r, float u0, float v0, float u1, float v1) {

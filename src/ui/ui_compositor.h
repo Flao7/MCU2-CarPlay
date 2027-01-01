@@ -14,7 +14,8 @@ public:
 
     bool init();
     // Returns true if any UI element (waiting page, dots, or settings drawer) was drawn.
-    bool draw(int win_w, int win_h, bool has_video, uint64_t now_ms);
+    // `scale` shrinks the whole UI into a centred box of the window (see kRenderScale).
+    bool draw(int win_w, int win_h, bool has_video, uint64_t now_ms, float scale = 1.0f);
     void destroy();
 
 private:

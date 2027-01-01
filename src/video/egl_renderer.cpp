@@ -186,6 +186,23 @@ void write_reply(int fd, const char* s) {
 }
 
 // Shared GL video pipeline helper (NV12 DMA-BUF zero-copy + SW fallback)
+// The picture and the UI both live in a centred box of kRenderScale, so the touch mapping has to
+// be told about the same box: TouchInput normalises inside live_state().rect and then scales by the
+// declared view area, which keeps taps landing on the shrunken picture without any inverse matrix.
+int scaled_dim(int v) {
+    return static_cast<int>(static_cast<float>(v) * kRenderScale + 0.5f);
+}
+
+ScreenRect scaled_content_rect(const ScreenRect& r) {
+    if (kRenderScaleInPercent >= 100) return r;
+    ScreenRect o;
+    o.w = scaled_dim(r.w);
+    o.h = scaled_dim(r.h);
+    o.x = r.x + (r.w - o.w) / 2;
+    o.y = r.y + (r.h - o.h) / 2;
+    return o;
+}
+
 struct VideoGlPipeline {
     GLuint prog = 0;
     GLint u_y = -1;
@@ -264,12 +281,16 @@ struct VideoGlPipeline {
               const std::shared_ptr<DecodedVideoFrame>& frame, uint64_t fgen) {
         static const GLfloat quad[8] = {-1.f, -1.f, 1.f, -1.f, -1.f, 1.f, 1.f, 1.f};
 
-        if (h < win_h) {
+        // Letterboxed through the viewport rather than through the quad: the vertex shader derives
+        // the texture coordinates from a_pos, so a smaller quad would crop the picture, not shrink it.
+        const int vw = scaled_dim(win_w);
+        const int vh = scaled_dim(h);
+        if (h < win_h || vw != win_w || vh != h) {
             glViewport(0, 0, win_w, win_h);
             glClearColor(0.f, 0.f, 0.f, 1.0f);
             glClear(GL_COLOR_BUFFER_BIT);
         }
-        glViewport(0, win_h - h, win_w, h);
+        glViewport((win_w - vw) / 2, (win_h - h) + (h - vh) / 2, vw, vh);
         if (frame && frame->width > 0 && frame->height > 0) {
             if (fgen != uploaded_gen) {
                 uploaded_gen = fgen;
@@ -625,7 +646,7 @@ void EglRenderer::render_loop_composite() {
         const bool has_video = (frame && frame->width > 0 && frame->height > 0);
         const int h = content_height(win_w, win_h);
         video_gl.draw(edpy, win_w, win_h, h, cur_view_area, frame, fgen);
-        ui_was_drawn = ui.draw(win_w, h, has_video, now_ms());
+        ui_was_drawn = ui.draw(win_w, h, has_video, now_ms(), kRenderScale);
         had_video = has_video;
         eglSwapBuffers(edpy, surf);
         last_swap_ms = now_ms();
@@ -941,7 +962,7 @@ void EglRenderer::render_loop_composite() {
 
             std::lock_guard<std::mutex> lk(state_mu_);
             state_.visible = i2v_visible;
-            state_.rect = i2v_rect;
+            state_.rect = scaled_content_rect(i2v_rect);
             state_.occlusions = i2v_occlusions;
             state_.active_view_area = cur_view_area;
         }
@@ -1226,7 +1247,7 @@ void EglRenderer::render_loop_overlay() {
         {
             std::lock_guard<std::mutex> lk(state_mu_);
             state_.visible = shown;
-            state_.rect = cur;
+            state_.rect = scaled_content_rect(cur);
             state_.occlusions = cur_occlusions;
             state_.active_view_area = cur_view_area;
         }
@@ -1251,7 +1272,7 @@ void EglRenderer::render_loop_overlay() {
 
         const bool has_video = (frame && frame->width > 0 && frame->height > 0);
         video_gl.draw(edpy, cur.w, cur.h, cur.h, cur_view_area, frame, fgen);
-        ui.draw(cur.w, cur.h, has_video, now_ms());
+        ui.draw(cur.w, cur.h, has_video, now_ms(), kRenderScale);
         eglSwapBuffers(edpy, surf);
     }
 
