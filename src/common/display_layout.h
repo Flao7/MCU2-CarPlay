@@ -5,9 +5,15 @@
 
 namespace carplay {
 
-constexpr int kCanvasWidth = 1920;
-constexpr int kCanvasHeight = 1104; // multiple of 16 for H.264/HEVC; the lowest 4 lines are not shown
+// The canvas is what the phone is told to encode and lay out in; the screen only shows the view
+// areas below, which stay at the screen's own size. A bigger canvas therefore makes the phone draw
+// the same interface at a finer density - more icons per row, smaller text - while the picture still
+// fills the view area edge to edge, with no black bars. The video crop and the touch mapping both
+// work in canvas pixels, so they follow automatically.
+constexpr int kCanvasWidth = 2560;
+constexpr int kCanvasHeight = 1472; // multiple of 16 for H.264/HEVC; keeps the screen's 1920x1104 ratio
 
+constexpr int kScreenWidth = 1920; // the touch screen's own width, not the canvas'
 constexpr int kBottomBarY = 1100; // Tesla's bottom bar lies on top of a full screen window; the status bar is hidden then
 constexpr int kCardHeight = 1040;
 
@@ -25,7 +31,7 @@ enum ViewAreaIndex {
 constexpr int kViewAreaCount = 3;
 constexpr PixelSize kViewAreas[kViewAreaCount] = {
     {1180, kCardHeight},
-    {kCanvasWidth, kBottomBarY},
+    {kScreenWidth, kBottomBarY},
     {1180, 980},
 };
 
@@ -48,15 +54,6 @@ enum class DockPosition {
 constexpr int content_height(int w, int h) {
     return (w >= 1500 && h > kBottomBarY) ? kBottomBarY : h;
 }
-
-// Shrinks the whole CarPlay picture into a centred box of this percentage of the window; the rest
-// stays black. This is a render-side zoom, not something the phone knows about: the declared canvas
-// (and therefore the icon/text scale the phone picks) is untouched.
-// 100 = fill the window, as before. 60 is about the practical floor before it gets unusable.
-// The scale has to go through glViewport / the UI target rect: both shaders derive their texture
-// coordinates from the vertex positions, so a smaller quad would crop the picture, not shrink it.
-constexpr int kRenderScaleInPercent = 75;
-constexpr float kRenderScale = kRenderScaleInPercent / 100.0f;
 
 // Physical size declared for the whole canvas. The iPhone picks its icon/text scale from it:
 // the larger the declared screen, the smaller everything is drawn.
